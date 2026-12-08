@@ -1,7 +1,7 @@
-# ADR-0011: Tests Are Append-Only
+# ADR-0011: Tests Are Append-Only by Default
 
 **Status:** Accepted
-**Date:** 2026-06-22 (adapted for general use)
+**Date:** 2026-06-22 (adapted for general use); amended 2026-12-07 (a change is a checkpoint with the human, not a ban)
 **Deciders:** Branden, Claude
 **Applies to:** Test files
 
@@ -13,7 +13,19 @@ This project takes a stronger line, made possible by the rest of the library: th
 
 ## Decision
 
-**Once written, a test is almost never modified.** The test corpus accretes; it does not churn. A test changes only if the test itself was buggy, or the *requirement it encodes* genuinely changed — and a changed requirement is usually a new function, not an edited one.
+**Once written, a test is not changed or removed without asking the human first.** The test corpus accretes; it does not churn. A test changes only if the test itself was buggy, or the *requirement it encodes* genuinely changed — and a changed requirement is usually a new function, not an edited one.
+
+The point is friction, not prohibition. Changing or removing a test is a checkpoint where the intent gets double-checked by the person who owns it. Tests do get changed and retired; they never get changed or retired *silently*.
+
+### Changing or removing a test: stop and ask
+
+When the AI can tell that new behavior is deliberately replacing old behavior, so that an existing test no longer describes what is expected, it stops before touching that test and asks the human how to handle it. The ask names:
+
+- **which test** (by name and file) and **what it pins**;
+- **what changed** to make it fail or go stale, and whether that change was deliberate;
+- **the proposed handling**: retire it and add a replacement (a `_v2` that pins the new expectation, with a comment saying what retired v1 and why); correct it, if the test itself was wrong; or keep the old behavior instead, if the change was not meant to break it.
+
+The AI then waits for an explicit answer in the same session. A ruling given for one test does not cover the next one. The same applies when a test fails for a reason the AI did not intend: report it, and do not edit the test to make it pass.
 
 ### When implementation "needs" a test change, write a new function instead
 
@@ -32,10 +44,12 @@ If you find yourself there, stop: that is the signal to introduce a new function
 
 ### The narrow exceptions
 
-A test *is* edited only when:
+A test *is* edited or removed only when, **and only after the human agrees** (see above):
 
 - **the test was wrong** — it asserted the wrong thing, or never actually exercised its path (and is being corrected, not relaxed); or
-- **the requirement genuinely changed** and the old behavior is being *retired*, not extended — in which case the old function and its now-obsolete tests are removed together, deliberately, not silently mutated.
+- **the requirement genuinely changed** and the old behavior is being *retired*, not extended — in which case the old function and its now-obsolete tests are removed together, deliberately, not silently mutated. A test that pins a snapshot of data (a list of names, a count) that legitimately changed falls here too.
+
+The ruling is recorded where the next reader will find it: a comment at the retired test's place in the suite, and the commit message.
 
 ## Reasons
 
@@ -51,9 +65,11 @@ A test *is* edited only when:
 - Treat existing tests as fixed. Add tests; don't rewrite them.
 - When a Core function would need a signature/contract change, add a new function with new tests and compose old and new (one delegates to the other).
 - When retiring behavior, remove the old function and its tests together, deliberately.
+- Before changing or removing any test, ask the human as described in Decision, and wait for the answer.
 
 ### Must not do
 
+- No changing or removing a test without the human's explicit go-ahead in that session.
 - No editing a method and then updating its tests to match. That is the forbidden pattern.
 - No relaxing or rewriting an assertion to make a changed implementation pass.
 - No silent mutation of a test to track a requirement change — retire-and-replace instead.
@@ -61,6 +77,7 @@ A test *is* edited only when:
 ## Validation
 
 - Diff any modified test file: is an existing `test_*` (or language-equivalent test function) body changed, weakened, or removed, rather than a new one added? That's presumptively a violation unless the commit or PR explicitly states either "this test was wrong" or "this requirement was retired" (the two named exceptions).
+- For each such change, check the session transcript: did the AI ask before touching the test (naming the test, what it pinned, what changed and the proposed handling), and did the human answer before the edit? An edit with no ask in front of it is a violation even when the change itself was right.
 - Watch for the smell named in Context directly: a commit message or session transcript containing "had to update these tests to match" is close to a direct admission of the forbidden pattern — check whether an additively-composed new function would have let the original tests keep passing untouched.
 - Example, naming a language explicitly: in GDScript or C#, a signature change to an existing function that forces edits across many of its existing test cases is the trigger to stop and ask whether a new function (old delegates to new, or new wraps old with fixed arguments) avoids the rewrite.
 

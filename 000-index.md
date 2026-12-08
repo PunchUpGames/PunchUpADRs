@@ -61,7 +61,7 @@ The technical decisions governing how codebases are structured. These are the no
 | [0008](0008-no-voluntary-inheritance.md) | No Voluntary Inheritance | Code files | Prefer composition; use inheritance only when the type relationship is genuinely is-a |
 | [0009](0009-nothing-is-something-null-object.md) | Nothing is Something (Null Object) | Code files | Replace null checks with objects that express the "nothing" case explicitly |
 | [0010](0010-tdd-discipline.md) | TDD Discipline | Code files, Test files | Write the test first; let failing tests drive implementation |
-| [0011](0011-tests-are-append-only.md) | Tests Are Append-Only | Test files | Tests are never modified or deleted — only added |
+| [0011](0011-tests-are-append-only.md) | Tests Are Append-Only by Default | Test files | Tests are added, not churned; changing or removing one means asking the human first |
 | [0012](0012-authority-driven-events.md) | Authority-Driven Events | Code files | Events flow from an authoritative source; side effects react, they don't rebroadcast |
 
 ---
